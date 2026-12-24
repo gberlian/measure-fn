@@ -1,6 +1,6 @@
 {
   "name": "measure-fn",
-  "version": "6.0.0",
+  "version": "6.0.1",
   "description": "Zero-dependency function performance measurement with hierarchical logging",
   "type": "module",
   "module": "./dist/index.js",
@@ -47,7 +47,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/7flash/measure-fn.git"
+    "url": "git+https://github.com/gberlian/measure-fn.git"
   },
   "publishConfig": {
     "access": "public"
@@ -64,7 +64,7 @@
     "typecheck": "tsc --noEmit",
     "example:logger": "bun run examples/custom-logger.ts",
     "prepack": "tsc -p tsconfig.build.json",
-    "check": "npm run typecheck && npm test && npm run test:package",
+    "check": "npm run build && npm run typecheck && npm test && npm run test:package",
     "test:node": "node --test tests/contracts.node.mjs",
     "test:browser": "node --test tests/browser.node.mjs",
     "test:browser:runtime": "npm run build && node scripts/test-browser-runtime.mjs",
