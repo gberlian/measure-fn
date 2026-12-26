@@ -7,7 +7,7 @@ description: Add measured, observable operations with measure-fn while preservin
 
 Use `measure-fn` to observe meaningful application boundaries without accidentally changing application behavior. The measured callback owns the business result and original error. Measurement, formatting, and logging are observers unless the caller explicitly selects recovery or a deadline changes the waiting outcome.
 
-Read `README.md` for the complete public API and runtime contract. Prefer canonical APIs over legacy aliases. This guide defines implementation conventions, safety rules, and failure ownership for coding agents.
+Read `docs/reference.md` for the complete public API and runtime contract; `README.md` is the quick start. Prefer canonical APIs over legacy aliases. This guide defines implementation conventions, safety rules, and failure ownership for coding agents.
 
 ## Structure scopes by ownership
 
@@ -339,7 +339,7 @@ const rpc = createMeasure("server:rpc-gate", {
 
 `level` supports `info` (default), `errors`, and `silent`.
 
-At `errors`, failures and successful operations exceeding `slowThreshold` or their action `budget` remain visible. Starts and annotations are suppressed. Slow success lines retain their operation labels.
+At `errors`, failures and successful operations exceeding `slowThreshold` or their action `budget` remain visible. Starts and annotations are suppressed. Failure and slow success lines include the operation label.
 
 `MEASURE_LEVEL="server:rpc-gate=errors,*=info"` selects exact scopes with wildcard fallback. Explicit scope options override environment rules, which override `configure({ level })`.
 
@@ -403,7 +403,7 @@ With detailed errors enabled, the formatter remembers original error objects so 
 
 Nested error events may describe one failure propagating through multiple measurements. Do not equate error-line count with independent failure count.
 
-Key-based redaction cannot find secrets embedded in arbitrary strings, URLs, labels, stack traces, or request bodies. Sanitize those values before logging.
+The built-in output omits fields with credential names and removes credentials from URLs. It cannot find other secrets inside free text, labels, stack traces, or request bodies: sanitize those before logging or set `sensitiveStringPattern`.
 
 When summarization is disabled, custom middleware may receive raw object references. Console redaction does not sanitize those references before middleware receives them. Apply sink-specific redaction before export.
 
@@ -433,9 +433,9 @@ Do not place required application side effects in logger middleware. Call `next(
 
 ## Repository and testing rules
 
-Keep only `README.md` and `SKILL.md` as Markdown documents in this repository. Do not add `CHANGELOG.md`, `docs/*.md`, migration reports, temporary review notes, or additional example READMEs.
+Do not add migration reports, temporary review notes, or additional README files.
 
-Put public API behavior, migration information, and usage examples in `README.md`. Keep durable implementation and agent conventions in this file. Put executable examples in source files.
+Keep `README.md` a quick start, put public API behavior in `docs/reference.md` and released changes in `CHANGELOG.md`. Keep durable implementation and agent conventions in this file. Put executable examples in source files.
 
 Follow the repository's one-scope-definition-per-file convention and unique ownership of literal scope names.
 

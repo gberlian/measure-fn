@@ -117,7 +117,8 @@ function defaultLogger(event: MeasureLogEvent, policy: ConsolePolicy): void {
   }
   // Indent continuation lines so a multi-line message stays under its span.
   const message = truncate(errorMessage(event.error), cap).replace(/\r?\n/g, "\n    ");
-  console.log(`${id} ✗ ${duration} (${message})${budget}`);
+  // At errors level no start line was printed, so the failure names its step.
+  console.log(`${id} ✗ ${level === "errors" ? `${truncate(event.label, cap)} ` : ""}${duration} (${message})${budget}`);
   if (!options.errorDetails) return;
   const original = policy.originalError ?? event.error;
   if ((typeof original === "object" && original !== null) || typeof original === "function") {

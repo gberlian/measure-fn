@@ -1,5 +1,13 @@
 # Changelog
 
+## 6.0.2 (2026-12-26)
+
+- Fixed: fields named `x-api-key`, `api-key`, `passwd`, `pwd`, `passphrase`, `credentials` or `jwt` were printed in full. They are now omitted by default, like `password` and `apiKey`.
+- Fixed: a URL password containing `@` was only partly removed from the output.
+- Fixed: at `errors` level a failure line did not say which step failed. It now includes the step's label, as slow success lines do.
+- The README is a quick start; the full reference moved to `docs/reference.md`, which ships with the package. Corrected there: detailed stacks and causes are cut at `maxValueLength`, the sample configuration no longer turns off redaction by field name, and the `retry()` defaults, `signal`, `compactIds` and `sensitiveStringPattern` are listed.
+- Removed two outdated README files from the package.
+
 ## 6.0.0 (2026-11-17)
 
 - Fixed `.retry()` ignoring `retryIf` in 5.3.1, which meant failed operations were always retried and could repeat writes even when the caller intended to stop.

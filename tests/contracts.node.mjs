@@ -601,3 +601,25 @@ test("a suppressed failure does not consume error details and scope options are 
   await assert.rejects(createMeasure("visible")("visible",()=>{throw error;}));
   assert.equal(details.length,1); assert.match(details[0],/visible later/);
 });
+test("errors level names the failed step, info level does not repeat it", async () => {
+  const lines = [];
+  const log = console.log;
+  console.log = (line) => lines.push(line);
+  const thrown = new Error("refused");
+  const fail = (m) => m.root("nightly", () => m("send invoice", () => { throw thrown; }));
+  try {
+    configure({ logger: null, colors: false });
+    await assert.rejects(fail(createMeasure("quiet", { level: "errors" })), (error) => error === thrown);
+    await assert.rejects(fail(createMeasure("full", { level: "info" })), (error) => error === thrown);
+  } finally {
+    console.log = log;
+  }
+  assert.deepEqual(lines.map((line) => line.replace(/[0-9.]+ms/, "TIME")), [
+    "[quiet] a-a ✗ send invoice TIME (refused)",
+    "[quiet] a ✗ nightly TIME (refused)",
+    "[full] a → nightly",
+    "[full] a-a → send invoice",
+    "[full] a-a ✗ TIME (refused)",
+    "[full] a ✗ TIME (refused)",
+  ]);
+});

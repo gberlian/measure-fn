@@ -94,3 +94,26 @@ describe("logged secret redaction", () => {
     }
   });
 });
+
+describe("default credential coverage", () => {
+  test("omits common credential field names and keeps ordinary fields", () => {
+    const fields = [
+      "password", "passwd", "pwd", "passphrase", "accessToken", "authorization",
+      "cookie", "privateKey", "apiKey", "api_key", "api-key", "X-API-Key",
+      "credentials", "jwt",
+    ];
+    const output = JSON.parse(safeStringify(
+      Object.fromEntries([...fields, "author", "key", "path"].map((name) => [name, "VALUE"])), 0,
+    ));
+    for (const name of fields) expect([name, output[name]]).toEqual([name, "[omitted]"]);
+    for (const name of ["author", "key", "path"]) expect(output[name]).toBe("VALUE");
+    expect(safeStringify(new Map([["x-api-key", "VALUE"]]), 0)).not.toContain("VALUE");
+  });
+
+  test("removes a whole URL password that contains @", () => {
+    expect(safeStringify("https://ann:p@ss@w0rd@host/path?mode=fast", 0))
+      .toBe('"https://[REDACTED]@host/path?mode=fast"');
+    expect(safeStringify("https://host/@scope/name mail ann@host", 0))
+      .toBe('"https://host/@scope/name mail ann@host"');
+  });
+});

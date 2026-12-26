@@ -2,7 +2,7 @@ import type { ConfigureOpts, MeasureLogger, MeasureLogEvent, MeasureLevel, Measu
 
 const env = typeof process === "undefined" ? undefined : process.env;
 export const DEFAULT_SENSITIVE_KEY =
-  /secret|private|mnemonic|seed|keypair|password|authorization|cookie|token|apikey|api_key/i;
+  /secret|private|mnemonic|seed|keypair|password|passwd|pwd|passphrase|authorization|credential|cookie|token|jwt|api[-_ ]?key/i;
 export const MAX_TIMER_MS = 2_147_483_647;
 
 export const options = {
@@ -175,7 +175,7 @@ export function isSensitiveKey(key: string): boolean {
 export function redactSensitiveString(value: string): string {
   let result = value
     .replace(
-      /([a-z][a-z\d+.-]*:\/\/)[^/?#\s@]*@/gi,
+      /([a-z][a-z\d+.-]*:\/\/)[^/?#\s]*@/gi,
       "$1[REDACTED]@",
     )
     .replace(
