@@ -1,5 +1,10 @@
 # Changelog
 
+## 6.0.3 (2026-12-26)
+
+- Fixed: fields holding session IDs, signatures and auth values (`auth`, `sessionId`, `session_id`, `sid`, `signature`, `x-hub-signature-256`, `accessKeyId`, `csrf`, `otp` and similar) were printed in full. They are now omitted by default. Names that only contain those letters, such as `author` and `sessionCount`, are still printed.
+- Fixed: credentials in a URL were printed when they came first after `#`, after `;`, in a percent-encoded name or nested URL, or under names such as `session_id`, `code` and `X-Amz-Signature`. Ordinary anchors are still printed.
+
 ## 6.0.2 (2026-12-26)
 
 - Fixed: fields named `x-api-key`, `api-key`, `passwd`, `pwd`, `passphrase`, `credentials` or `jwt` were printed in full. They are now omitted by default, like `password` and `apiKey`.

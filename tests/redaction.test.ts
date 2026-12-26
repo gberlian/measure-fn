@@ -1,6 +1,6 @@
 
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
-import { configure } from "../config.js";
+import { configure, DEFAULT_SENSITIVE_KEY, options } from "../config.js";
 import { emit } from "../logger.js";
 import { safeStringify } from "../serialization.js";
 
@@ -115,5 +115,69 @@ describe("default credential coverage", () => {
       .toBe('"https://[REDACTED]@host/path?mode=fast"');
     expect(safeStringify("https://host/@scope/name mail ann@host", 0))
       .toBe('"https://host/@scope/name mail ann@host"');
+  });
+});
+
+describe("sessions, signatures and URL fragments", () => {
+  test("omits auth, session and signature fields in their usual spellings", () => {
+    const hidden = [
+      "auth", "x-auth", "basicAuth", "oauth", "authHeader", "Authorization", "proxy-authorization",
+      "sessionId", "sessionID", "session_id", "session-id", "SESSIONID", "userSessionId", "session",
+      "sid", "connect.sid", "PHPSESSID", "JSESSIONID", "sessionKey",
+      "signature", "signatures", "sig", "hmac", "webhookSignature", "x-hub-signature-256", "X-Amz-Signature",
+      "csrf", "bearer", "otp", "accessKeyId",
+    ];
+    const shown = [
+      "author", "authors", "authorId", "authority", "authenticated", "authMethod",
+      "sessions", "sessionCount", "sessionDuration", "assessId", "messageSid", "side", "inside",
+      "signatureValid", "signatureAlgorithm", "design", "signal", "assigned", "key", "keyboard", "code",
+    ];
+    const output = JSON.parse(safeStringify(
+      Object.fromEntries([...hidden, ...shown].map((name) => [name, "VALUE"])), 0,
+    ));
+    for (const name of hidden) expect([name, output[name]]).toEqual([name, "[omitted]"]);
+    for (const name of shown) expect([name, output[name]]).toEqual([name, "VALUE"]);
+  });
+
+  test("removes named credentials anywhere in a URL", () => {
+    for (const [url, printed] of [
+      ["https://a.co/cb#access_token=S3CRET&state=1", "https://a.co/cb#access_token=[REDACTED]&state=1"],
+      ["https://a.co/cb#state=1&id_token=S3CRET", "https://a.co/cb#state=1&id_token=[REDACTED]"],
+      ["/cb#/token=S3CRET", "/cb#/token=[REDACTED]"],
+      ["https://a.co/#/reset?token=S3CRET", "https://a.co/#/reset?token=[REDACTED]"],
+      ["https://a.co/x?session_id=S3CRET&sid=S3CRET&page=2", "https://a.co/x?session_id=[REDACTED]&sid=[REDACTED]&page=2"],
+      ["https://a.co/x?X-Amz-Signature=S3CRET&code=S3CRET", "https://a.co/x?X-Amz-Signature=[REDACTED]&code=[REDACTED]"],
+      ["https://a.co/x;jsessionid=S3CRET", "https://a.co/x;jsessionid=[REDACTED]"],
+      ["https://a.co/x?a=1;token=S3CRET", "https://a.co/x?a=1;token=[REDACTED]"],
+      ["https://a.co/x?access%5Ftoken=S3CRET&auth[x]=S3CRET", "https://a.co/x?access%5Ftoken=[REDACTED]&auth[x]=[REDACTED]"],
+      [
+        "https://a.co/login?next=https%3A%2F%2Fann%3AS3CRET%40b.co%2Fcb%3Ftoken%3DS3CRET%26tab%3D1",
+        "https://a.co/login?next=https%3A%2F%2F[REDACTED]%40b.co%2Fcb%3Ftoken%3D[REDACTED]%26tab%3D1",
+      ],
+      ["https://a.co/#4f9a8b7c6d5e4f3a2b1c0d9e", "https://a.co/#[REDACTED]"],
+    ] as const) {
+      expect(safeStringify(url, 0)).toBe(JSON.stringify(printed));
+      expect(safeStringify(`see ${url} now`, 0)).toBe(JSON.stringify(`see ${printed} now`));
+    }
+  });
+
+  test("keeps ordinary anchors and parameters readable", () => {
+    for (const url of [
+      "https://a.co/docs#install",
+      "https://a.co/docs?page=2#section-3",
+      "https://a.co/guide#how-to-install-node-20-on-macos",
+      "https://a.co/a#author=ann",
+      "https://a.co/#/orders/42?tab=items",
+      "https://a.co/x?sort_key=name&session_count=2",
+    ]) expect(safeStringify(url, 0)).toBe(JSON.stringify(url));
+  });
+
+  test("a custom field pattern still replaces the built-in names", () => {
+    configure({ sensitiveKeyPattern: /^custom$/ });
+    try {
+      expect(safeStringify({ custom: "A", sessionId: "B" }, 0)).toBe('{"custom":"[omitted]","sessionId":"B"}');
+    } finally {
+      options.sensitiveKeyPattern = DEFAULT_SENSITIVE_KEY;
+    }
   });
 });

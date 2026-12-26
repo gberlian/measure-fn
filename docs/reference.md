@@ -943,7 +943,7 @@ The public `ConfigureOpts` type supports:
 | `maxResultLength` | `number` | Compatibility alias for the value cap. |
 | `summarize` | `boolean` | Enable automatic result summarization. |
 | `stripScopePrefix` | `boolean` | Remove duplicated scope prefixes from labels. |
-| `sensitiveKeyPattern` | `RegExp \| string \| null` | Replace the built-in pattern for field names to redact. `null` turns it off. |
+| `sensitiveKeyPattern` | `RegExp \| string \| null` | Replace the built-in names of fields to redact. `null` turns it off. |
 | `sensitiveStringPattern` | `RegExp \| string \| null` | Also redact matching text in every logged string. |
 | `compactIds` | `boolean` | Use short per-trace IDs instead of ancestor paths. |
 | `maxSummaryDepth` | `number` | Maximum recursive summary depth. |
@@ -1035,15 +1035,30 @@ A string-length cap is not a general object-traversal budget. Use small projecti
 
 Fields whose name contains one of these words print as `[omitted]`, in any letter case: `password`, `passwd`, `pwd`, `passphrase`, `secret`, `token`, `jwt`, `api key` (also `apiKey`, `api_key`, `x-api-key`), `authorization`, `cookie`, `credential`, `private`, `keypair`, `mnemonic`, `seed`.
 
+These shorter names are matched as whole words, in camelCase, snake_case, kebab-case or capitals:
+
+| Omitted | Still printed |
+|---|---|
+| `auth`, `x-auth`, `basicAuth`, `oauth`, `authHeader`, `authCode` | `author`, `authority`, `authenticated`, `authMethod` |
+| `session`, `sessionId`, `session_id`, `sessionKey`, `sid`, `connect.sid`, `PHPSESSID` | `sessions`, `sessionCount`, `messageSid` |
+| `signature`, `sig`, `hmac`, `x-hub-signature-256`, `X-Amz-Signature` | `signatureValid`, `signatureAlgorithm` |
+| `accessKeyId`, `signingKey`, `encryptionKey`, `bearer`, `csrf`, `otp`, `passcode` | `key`, `code` |
+
 Redaction applies to object keys and string map keys.
 
-Every string the built-in logger prints or serializes (labels, values, URL objects, error messages, stacks and causes) also has URL credentials removed: userinfo (`https://user:pass@host`) and credential-looking query parameters (`key`, `token`, `api_key`, `secret`, `password`, …) become `[REDACTED]`. Add your own pattern for application-specific secrets:
+Every string the built-in logger prints or serializes (labels, values, URL objects, error messages, stacks and causes) also has these parts of a URL replaced with `[REDACTED]`:
+
+- the user name and password in `https://user:pass@host`;
+- the value of a parameter with one of the names above, or `key`, `code` or `pass`, in the query, after `;` or after `#`, also inside a percent-encoded URL;
+- an unnamed `#` part that contains 20 or more letters and digits in a row, with at least one of each. Ordinary anchors such as `#install` stay.
+
+Add your own pattern for application-specific secrets:
 
 ```ts
 configure({ sensitiveStringPattern: /sk_live_[A-Za-z0-9]+/g });
 ```
 
-This is not a general secret scanner. A secret in free text that matches neither rule, or in an arbitrarily named field, may remain visible. Remove or sanitize it at the application boundary before logging.
+This is not a general secret scanner. A secret in free text, in a URL path (`/reset/<secret>`), in a short or hyphenated unnamed `#` part, or under another name may remain visible. Remove or sanitize it at the application boundary before logging.
 
 Custom middleware may receive raw payload references. Do not assume that built-in console redaction has already sanitized middleware data.
 

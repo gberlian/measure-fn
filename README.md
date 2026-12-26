@@ -103,7 +103,7 @@ Without changing code: `MEASURE_LEVEL="jobs=errors,*=info"`, or `MEASURE_SILENT=
 
 ## Sensitive data
 
-Fields with credential names, such as `password`, `token`, `x-api-key`, `authorization` and `cookie`, print as `[omitted]`. User names, passwords and keys inside URLs print as `[REDACTED]`. Add a pattern for your own secrets:
+Fields with credential names, such as `password`, `token`, `x-api-key`, `auth`, `sessionId`, `signature` and `cookie`, print as `[omitted]`. In URLs, the user name and password and any parameter with a credential name, also after `#`, print as `[REDACTED]`. Add a pattern for your own secrets:
 
 ```ts
 import { configure } from "measure-fn";
@@ -111,7 +111,7 @@ import { configure } from "measure-fn";
 configure({ sensitiveStringPattern: /sk_live_[A-Za-z0-9]+/g });
 ```
 
-A secret in free text or in a field with another name is still printed, and a custom logger receives the original values. See [Sensitive data](docs/reference.md#sensitive-data).
+A secret in free text, in a URL path or in a field with another name is still printed, and a custom logger receives the original values. See [Sensitive data](docs/reference.md#sensitive-data).
 
 ## Browsers
 

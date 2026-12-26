@@ -5,6 +5,35 @@ export const DEFAULT_SENSITIVE_KEY =
   /secret|private|mnemonic|seed|keypair|password|passwd|pwd|passphrase|authorization|credential|cookie|token|jwt|api[-_ ]?key/i;
 export const MAX_TIMER_MS = 2_147_483_647;
 
+/** Short credential names, matched as whole words: authHeader and session_id
+ *  are credentials, author and sessionCount are not. */
+const CREDENTIAL_WORDS = new RegExp(
+  `(?:^|-)(?:${[
+    "o?auth[0-9]*(?:-?(?:header|code|data|hash))?",
+    "(?:signature|sig|hmac)s?(?:-?(?:header|value|hex|base64))?(?:-?(?:v|sha)?[0-9]{1,4}){0,2}",
+    "(?:[a-z]*session|(?:php)?sess)-?(?:id|uuid|guid|identifier)s?",
+    "(?:api|access|signing|encryption|session|auth)-?keys?(?:-?id)?",
+    "bearer|[cx]srf|[ht]?otp(?:-?code)?|pass-?code",
+  ].join("|")})$|^(?:x-)?session$|^(?:connect-|session-|x-)?sid$`,
+);
+/** Names too ordinary to hide as a field, but a credential as a URL parameter. */
+const URL_CREDENTIAL_WORDS =
+  /^(?:key|code|code-verifier|(?:client-)?assertion|saml-?response)$|(?:^|-)pass$/;
+
+/** sessionID, session_id and Session-Id all become session-id. */
+function toWords(name: string): string {
+  return name
+    .replace(/([a-z0-9])([A-Z])/g, "$1-$2")
+    .replace(/([A-Z])([A-Z][a-z])/g, "$1-$2")
+    .replace(/[^a-z0-9]+/gi, "-")
+    .replace(/^-|-$/g, "")
+    .toLowerCase();
+}
+
+function isCredentialName(name: string): boolean {
+  return DEFAULT_SENSITIVE_KEY.test(name) || CREDENTIAL_WORDS.test(toWords(name));
+}
+
 export const options = {
   timestamps:
     env?.MEASURE_TIMESTAMPS === "iso"
@@ -163,6 +192,7 @@ export function configure(opts: ConfigureOpts): void {
 export function isSensitiveKey(key: string): boolean {
   const pattern = options.sensitiveKeyPattern;
   if (!pattern) return false;
+  if (pattern === DEFAULT_SENSITIVE_KEY) return isCredentialName(key);
   pattern.lastIndex = 0;
   try {
     return pattern.test(key);
@@ -171,17 +201,58 @@ export function isSensitiveKey(key: string): boolean {
   }
 }
 
+function isCredentialParam(raw: string): boolean {
+  let name = raw;
+  try {
+    name = decodeURIComponent(raw);
+  } catch {
+    // A malformed escape: judge the name as written.
+  }
+  // token[0] is judged by token, user[password] by the whole name.
+  return [name, name.split("[")[0]!].some(
+    (part) => isCredentialName(part) || URL_CREDENTIAL_WORDS.test(toWords(part)),
+  );
+}
+
+/** A parameter in a query, path or fragment, also inside a percent-encoded nested URL. */
+const URL_PARAM =
+  /(?:[?&;/#]|%(?:3F|26|3B|2F|23))((?:(?!%(?:3F|26|3B|2F|23|3D))[^=&#;?/\s])+)(=|%3D)/gi;
+const PARAM_END = /[&#\s]/g;
+const ENCODED_PARAM_END = /[&#\s]|%26|%23/g;
+
+function redactUrlParams(value: string): string {
+  let result = "";
+  let copied = 0;
+  let match: RegExpExecArray | null;
+  URL_PARAM.lastIndex = 0;
+  while ((match = URL_PARAM.exec(value))) {
+    if (!isCredentialParam(match[1]!)) continue;
+    const start = URL_PARAM.lastIndex;
+    const end = match[2] === "=" ? PARAM_END : ENCODED_PARAM_END;
+    end.lastIndex = start;
+    const stop = end.exec(value)?.index ?? value.length;
+    result += `${value.slice(copied, start)}[REDACTED]`;
+    copied = URL_PARAM.lastIndex = stop;
+  }
+  return result + value.slice(copied);
+}
+
+/** An unnamed fragment is a secret when it holds a long run of mixed letters and digits. */
+function redactOpaqueFragment(fragment: string): string {
+  const run = /[a-z0-9]{20,}/i.exec(fragment)?.[0];
+  return run && /[0-9]/.test(run) && /[a-z]/i.test(run) ? "#[REDACTED]" : fragment;
+}
+
 /** Redact credential-looking URL components and optional application patterns. */
 export function redactSensitiveString(value: string): string {
-  let result = value
-    .replace(
-      /([a-z][a-z\d+.-]*:\/\/)[^/?#\s]*@/gi,
-      "$1[REDACTED]@",
-    )
-    .replace(
-      /([?&])((?:api[_-]?key|access[_-]?token|refresh[_-]?token|auth(?:orization)?|token|key|secret|password|passwd|signature|sig|client[_-]?secret|credential|jwt)(?:\[[^\]]+\])?)=([^&#\s]*)/gi,
-      "$1$2=[REDACTED]",
-    );
+  let result = redactUrlParams(
+    value
+      .replace(/(:\/\/)[^/?#\s]*@/g, "$1[REDACTED]@")
+      .replace(
+        /(%3A%2F%2F)(?:(?!%(?:2F|3F|23))[^/?#&\s])*(%40|@)/gi,
+        "$1[REDACTED]$2",
+      ),
+  ).replace(/#[^\s#=&?/]{20,}/g, redactOpaqueFragment);
 
   const pattern = options.sensitiveStringPattern;
   if (pattern) {

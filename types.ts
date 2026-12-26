@@ -153,7 +153,7 @@ export type ConfigureOpts = MeasureScopeOptions & {
   /** Strip duplicated scope prefixes from labels, e.g. solard:start -> start. */
   stripScopePrefix?: boolean;
 
-  /** Redact object keys matching this pattern during summary/stringify. */
+  /** Replace the built-in credential names: redact object keys matching this pattern. */
   sensitiveKeyPattern?: RegExp | string | null;
 
   /** Additionally redact matching text in built-in logged strings. */

@@ -56,9 +56,25 @@ Browsers:
 
 ![[../config.ts#DEFAULT_SENSITIVE_KEY]]
 
+![[../config.ts#CREDENTIAL_WORDS]]
+
+![[../config.ts#toWords]]
+
+![[../config.ts#isCredentialName]]
+
 ![[../config.ts#isSensitiveKey]]
 
 ![[../config.ts#redactSensitiveString]]
+
+![[../config.ts#URL_CREDENTIAL_WORDS]]
+
+![[../config.ts#isCredentialParam]]
+
+![[../config.ts#URL_PARAM]]
+
+![[../config.ts#redactUrlParams]]
+
+![[../config.ts#redactOpaqueFragment]]
 
 ## Settings
 
