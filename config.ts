@@ -34,6 +34,34 @@ function isCredentialName(name: string): boolean {
   return DEFAULT_SENSITIVE_KEY.test(name) || CREDENTIAL_WORDS.test(toWords(name));
 }
 
+/** Words that make a token field a measurement: output_tokens, maxTokens, tokenCount.
+ *  Any other word, as in accessTokens or userTokens, leaves it a credential. */
+const COUNT_WORDS = new Set(
+  (
+    "token tokens count counts total max maximum min minimum num number n limit budget usage used remaining left " +
+    "input output in out prompt completion reasoning thinking thoughts candidates response context window model content " +
+    "message messages system format tool tools use text audio image video prediction accepted rejected " +
+    "cache cached uncached read write creation ephemeral detail details new last saved billed send estimated " +
+    "average avg mean per second sec minute hour day step turn request requests call calls success " +
+    "price cost rate usd million k length"
+  ).split(" "),
+);
+/** One token is a credential unless the name says what is counted: tokenCount, pricePerToken. */
+const SINGULAR_COUNT = /(?:^|-)(?:counts?|limit|budget|usage|total|length|price|cost|rate|per)(?:-|$)/;
+
+export function isCountName(name: string): boolean {
+  return toWords(name)
+    .split("-")
+    .every((word) => COUNT_WORDS.has(word) || /^[0-9]{1,3}[smhdk]$/.test(word));
+}
+
+/** A name the built-in rules hide for its token, but that measures tokens. The value decides too. */
+export function isTokenCountKey(key: string): boolean {
+  if (options.sensitiveKeyPattern !== DEFAULT_SENSITIVE_KEY || !isCountName(key)) return false;
+  const words = toWords(key);
+  return /(?:^|-)tokens(?:-|$)/.test(words) || SINGULAR_COUNT.test(words);
+}
+
 export const options = {
   timestamps:
     env?.MEASURE_TIMESTAMPS === "iso"

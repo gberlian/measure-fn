@@ -1,6 +1,8 @@
 import {
   integer,
+  isCountName,
   isSensitiveKey,
+  isTokenCountKey,
   options,
   redactSensitiveString,
 } from "./config.js";
@@ -28,6 +30,26 @@ export function errorStack(error: Error): unknown {
     return error.stack;
   } catch {
     return undefined;
+  }
+}
+
+/** A plain number, or an object holding nothing but named counts. Text, lists and
+ *  unknown names (which may themselves be tokens) are not counts. */
+function isCount(value: unknown, depth = 0): boolean {
+  if (value == null) return true;
+  if (typeof value === "number")
+    return !Number.isFinite(value) || Math.abs(value) <= Number.MAX_SAFE_INTEGER;
+  if (typeof value !== "object" || depth >= 4) return false;
+  try {
+    const proto = Object.getPrototypeOf(value);
+    if (proto !== null && proto !== Object.prototype) return false;
+    const keys = Object.keys(value);
+    return (
+      keys.length <= 50 &&
+      keys.every((key) => isCountName(key) && isCount(ownValue(value, key), depth + 1))
+    );
+  } catch {
+    return false;
   }
 }
 
@@ -86,6 +108,10 @@ function snapshot(
     try {
       const visit = (child: unknown) =>
         snapshot(child, summary, depth + 1, ancestors);
+      const visitField = (key: string, item: unknown) =>
+        isSensitiveKey(key) && !(isTokenCountKey(key) && isCount(item))
+          ? "[omitted]"
+          : visit(item);
       if (typeof Response !== "undefined" && value instanceof Response) {
         return { status: value.status, ok: value.ok };
       }
@@ -104,9 +130,7 @@ function snapshot(
           for (const [key, item] of Map.prototype.entries.call(value)) {
             sample.push([
               visit(key),
-              typeof key === "string" && isSensitiveKey(key)
-                ? "[omitted]"
-                : visit(item),
+              typeof key === "string" ? visitField(key, item) : visit(item),
             ]);
             if (sample.length >= limit) break;
           }
@@ -174,12 +198,7 @@ function snapshot(
         ? options.summaryObjectKeys
         : Math.min(keys.length, FULL_ITEM_LIMIT);
       for (const key of keys.slice(0, limit)) {
-        // Redact before reading even a data property.
-        put(
-          out,
-          redactSensitiveString(key),
-          isSensitiveKey(key) ? "[omitted]" : visit(ownValue(object, key)),
-        );
+        put(out, redactSensitiveString(key), visitField(key, ownValue(object, key)));
       }
       if (keys.length > limit) put(out, "omittedKeys", keys.length - limit);
       return out;

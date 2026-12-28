@@ -181,3 +181,66 @@ describe("sessions, signatures and URL fragments", () => {
     }
   });
 });
+
+describe("token counts and real tokens", () => {
+  const print = (value: unknown) => JSON.parse(safeStringify(value, 0));
+
+  test("shows counts in their usual spellings", () => {
+    for (const name of [
+      "tokens", "input_tokens", "inputTokens", "outputTokens", "total_tokens", "totalTokens", "max_tokens",
+      "maxTokens", "max-tokens", "MAX_TOKENS", "maxOutputTokens", "max_completion_tokens", "tokenCount", "token_count",
+      "TokenCount", "promptTokenCount", "candidatesTokenCount", "thoughtsTokenCount", "cachedContentTokenCount",
+      "cache_read_input_tokens", "cache_creation_input_tokens", "ephemeral_5m_input_tokens", "cacheWriteTokens",
+      "reasoningTokens", "thinkingTokens", "tokensPerSecond", "tokenLimit", "tokenBudget", "tokensUsed", "nTokens",
+      "pricePerToken",
+    ]) {
+      expect(print({ [name]: 1234.5 })).toEqual({ [name]: 1234.5 });
+      expect(print({ [name]: null })).toEqual({ [name]: null });
+      expect(safeStringify(new Map([[name, 1234]]), 0)).toContain("1234");
+    }
+    const usage = {
+      tokens: { input: 12, output: 34, cache: { read: 5, write: 6 } },
+      tokenUsage: { last: { inputTokens: 12, totalTokens: 46 }, total: { totalTokens: 46 }, modelContextWindow: 128000 },
+      completion_tokens_details: { reasoning_tokens: 7, audio_tokens: 0 },
+    };
+    expect(print({ usage })).toEqual({ usage });
+    configure({ summarize: true });
+    try {
+      expect(print({ usage })).toEqual({ usage });
+    } finally {
+      configure({ summarize: false });
+    }
+  });
+
+  test("hides a real token whatever its type", () => {
+    for (const name of [
+      "token", "accessToken", "access_tokens", "refreshTokens", "resetToken", "inputToken", "userTokens", "botToken",
+      "secretTokenCount", "tokenId", "tokenHash", "tokenType", "sessionTokens", "password", "otp", "session",
+    ]) for (const value of [483920, "S3CRET", [483920], { input: 483920 }])
+      expect(print({ [name]: value })).toEqual({ [name]: "[omitted]" });
+  });
+
+  test("hides anything but counts under a count name", () => {
+    let read = 0;
+    const accessor = Object.defineProperty({}, "input", { enumerable: true, get: () => ++read });
+    const circular: Record<string, unknown> = { input: 1 };
+    circular.output = circular;
+    for (const value of [
+      "S3CRET", "483920", true, 2 ** 60, 10n, [483920], ["S3CRET"], [{ input: 1 }], new Map([["input", 1]]), new Set([1]),
+      { ann: 483920 }, { S3CRET: 1 }, { 483920: 1 }, { input: "S3CRET" }, { input: 1, value: "S3CRET" },
+      { input: [483920] }, accessor, circular, new Error("S3CRET"),
+    ]) for (const name of ["tokens", "totalTokens", "tokenUsage"])
+      expect(print({ [name]: value })).toEqual({ [name]: "[omitted]" });
+    expect(read).toBe(0);
+    expect(print({ tokenUsage: { input: 1, token: 483920 } }).tokenUsage.token).toBe("[omitted]");
+  });
+
+  test("a custom field pattern hides counts it matches", () => {
+    configure({ sensitiveKeyPattern: /token/i });
+    try {
+      expect(print({ maxTokens: 5 })).toEqual({ maxTokens: "[omitted]" });
+    } finally {
+      options.sensitiveKeyPattern = DEFAULT_SENSITIVE_KEY;
+    }
+  });
+});

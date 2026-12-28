@@ -1044,6 +1044,17 @@ These shorter names are matched as whole words, in camelCase, snake_case, kebab-
 | `signature`, `sig`, `hmac`, `x-hub-signature-256`, `X-Amz-Signature` | `signatureValid`, `signatureAlgorithm` |
 | `accessKeyId`, `signingKey`, `encryptionKey`, `bearer`, `csrf`, `otp`, `passcode` | `key`, `code` |
 
+Token counts still print. A field with `token` in its name is shown when both its name and its value are those of a count:
+
+| | Printed | Omitted |
+|---|---|---|
+| Name | `tokens`, `input_tokens`, `outputTokens`, `maxTokens`, `tokenCount`, `tokenUsage`, `pricePerToken` | `token`, `accessTokens`, `userTokens`, `tokenId`, and any name with a word the library does not know as part of a count |
+| Value | a number, `null`, or a plain object holding only such counts, such as `{ input: 12, output: 34 }` | text (also digits in quotes), a list, or an object with any other field |
+
+A number under a count name is always printed, so do not store a numeric token in a field called `tokens`. In a URL, every parameter with `token` in its name is removed, counts included.
+
+A `session` field is omitted whole, also when it holds an object: the session ID inside may be called `id`, `value` or anything else. Log the parts you need under their own names.
+
 Redaction applies to object keys and string map keys.
 
 Every string the built-in logger prints or serializes (labels, values, URL objects, error messages, stacks and causes) also has these parts of a URL replaced with `[REDACTED]`:

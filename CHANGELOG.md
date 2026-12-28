@@ -1,5 +1,9 @@
 # Changelog
 
+## 6.0.4 (2026-12-28)
+
+- Fixed: token counts such as `input_tokens`, `outputTokens`, `total_tokens`, `maxTokens`, `tokenCount` and `tokenUsage` were omitted as if they were credentials. They now print when the value is a number or an object holding only counts. Text, lists and other objects under these names, and real token fields of any type, are still omitted.
+
 ## 6.0.3 (2026-12-26)
 
 - Fixed: fields holding session IDs, signatures and auth values (`auth`, `sessionId`, `session_id`, `sid`, `signature`, `x-hub-signature-256`, `accessKeyId`, `csrf`, `otp` and similar) were printed in full. They are now omitted by default. Names that only contain those letters, such as `author` and `sessionCount`, are still printed.

@@ -403,7 +403,7 @@ With detailed errors enabled, the formatter remembers original error objects so 
 
 Nested error events may describe one failure propagating through multiple measurements. Do not equate error-line count with independent failure count.
 
-The built-in output omits fields with credential names (including `auth`, `sessionId` and `signature`) and removes named credentials from URLs, also after `#`. It cannot find other secrets inside free text, URL paths, labels, stack traces, or request bodies: sanitize those before logging or set `sensitiveStringPattern`.
+The built-in output omits fields with credential names (including `auth`, `sessionId` and `signature`, but not numeric token counts such as `input_tokens` and `maxTokens`) and removes named credentials from URLs, also after `#`. It cannot find other secrets inside free text, URL paths, labels, stack traces, or request bodies: sanitize those before logging or set `sensitiveStringPattern`.
 
 When summarization is disabled, custom middleware may receive raw object references. Console redaction does not sanitize those references before middleware receives them. Apply sink-specific redaction before export.
 

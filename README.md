@@ -103,7 +103,7 @@ Without changing code: `MEASURE_LEVEL="jobs=errors,*=info"`, or `MEASURE_SILENT=
 
 ## Sensitive data
 
-Fields with credential names, such as `password`, `token`, `x-api-key`, `auth`, `sessionId`, `signature` and `cookie`, print as `[omitted]`. In URLs, the user name and password and any parameter with a credential name, also after `#`, print as `[REDACTED]`. Add a pattern for your own secrets:
+Fields with credential names, such as `password`, `token`, `x-api-key`, `auth`, `sessionId`, `signature` and `cookie`, print as `[omitted]`. Token counts, such as `input_tokens`, `maxTokens` and `tokenCount`, still print. In URLs, the user name and password and any parameter with a credential name, also after `#`, print as `[REDACTED]`. Add a pattern for your own secrets:
 
 ```ts
 import { configure } from "measure-fn";

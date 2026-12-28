@@ -64,6 +64,16 @@ Browsers:
 
 ![[../config.ts#isSensitiveKey]]
 
+![[../config.ts#COUNT_WORDS]]
+
+![[../config.ts#SINGULAR_COUNT]]
+
+![[../config.ts#isCountName]]
+
+![[../config.ts#isTokenCountKey]]
+
+![[../serialization.ts#isCount]]
+
 ![[../config.ts#redactSensitiveString]]
 
 ![[../config.ts#URL_CREDENTIAL_WORDS]]
